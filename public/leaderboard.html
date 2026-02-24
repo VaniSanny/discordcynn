@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vani's Bestenliste</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d15; --card: rgba(255,255,255,0.03); --border: rgba(255,255,255,0.08);
+    --purple: #9146ff; --gold: #ffd700; --silver: #c0c0c0; --bronze: #cd7f32;
+    --text: #e8e6f0; --muted: #8888aa;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; min-height: 100vh;
+    background-image: radial-gradient(ellipse at 20% 20%, rgba(145,70,255,0.12) 0%, transparent 60%),
+                      radial-gradient(ellipse at 80% 80%, rgba(255,100,180,0.06) 0%, transparent 60%);
+  }
+  header { text-align: center; padding: 60px 20px 30px; }
+  header h1 {
+    font-size: 2.8rem; font-weight: 900;
+    background: linear-gradient(135deg, var(--purple), #ff6eb4);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    letter-spacing: -1px;
+  }
+  header p { color: var(--muted); margin-top: 8px; font-size: 0.95rem; }
+  .container { max-width: 780px; margin: 0 auto; padding: 0 20px 80px; }
+  .podium { display: flex; justify-content: center; align-items: flex-end; gap: 20px; margin: 40px 0; }
+  .podium-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 20px 24px; text-align: center; flex: 1; max-width: 200px;
+    backdrop-filter: blur(12px); transition: transform .2s;
+  }
+  .podium-card:hover { transform: translateY(-4px); }
+  .podium-card.rank-1 { border-color: var(--gold); box-shadow: 0 0 24px rgba(255,215,0,0.2); order: 2; }
+  .podium-card.rank-2 { border-color: var(--silver); order: 1; }
+  .podium-card.rank-3 { border-color: var(--bronze); order: 3; }
+  .podium-medal { font-size: 2.4rem; display: block; margin-bottom: 8px; }
+  .podium-name { font-weight: 700; font-size: 1rem; color: var(--text); word-break: break-word; }
+  .podium-level { color: var(--purple); font-size: 0.85rem; margin-top: 4px; }
+  .podium-xp { color: var(--muted); font-size: 0.78rem; margin-top: 2px; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0 6px; margin-top: 28px; }
+  thead th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: .8px; padding: 0 16px 12px; text-align: left; }
+  tbody tr { background: var(--card); border: 1px solid var(--border); border-radius: 10px; transition: background .15s; }
+  tbody tr:hover { background: rgba(145,70,255,0.08); }
+  tbody td { padding: 14px 16px; font-size: 0.92rem; }
+  td.rank { font-weight: 700; color: var(--muted); min-width: 36px; }
+  td.username { font-weight: 600; }
+  td.level span { background: rgba(145,70,255,0.2); color: var(--purple); padding: 2px 10px; border-radius: 20px; font-size: 0.85rem; font-weight: 700; }
+  td.xp { color: var(--muted); font-size: 0.85rem; }
+  .bar-wrap { width: 100%; background: rgba(255,255,255,0.06); border-radius: 99px; height: 6px; min-width: 80px; }
+  .bar { height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--purple), #ff6eb4); transition: width .4s; }
+  .footer { text-align: center; color: var(--muted); font-size: 0.78rem; margin-top: 40px; }
+  .refresh-btn {
+    display: inline-block; margin: 24px auto 0; background: rgba(145,70,255,0.15);
+    border: 1px solid rgba(145,70,255,0.4); color: var(--purple); padding: 8px 22px;
+    border-radius: 99px; cursor: pointer; font-size: 0.85rem; font-family: inherit; transition: background .15s;
+  }
+  .refresh-btn:hover { background: rgba(145,70,255,0.3); }
+</style>
+</head>
+<body>
+<header>
+  <h1>🏆 Vani's Bestenliste</h1>
+  <p>Die aktivsten Mitglieder im Revier — verdient durch echte Chat-Aktivität</p>
+</header>
+<div class="container">
+  <div class="podium" id="podium"></div>
+  <table>
+    <thead><tr><th>#</th><th>Mitglied</th><th>Level</th><th>XP</th><th>Fortschritt</th></tr></thead>
+    <tbody id="table-body"></tbody>
+  </table>
+  <div style="text-align:center">
+    <button class="refresh-btn" onclick="load()">⟳ Aktualisieren</button>
+  </div>
+  <div class="footer" id="footer">Lädt...</div>
+</div>
+<script>
+const MEDALS = ['🥇','🥈','🥉'];
+const XPL = function(l) { return Math.floor(100 * Math.pow(l, 1.5)); };
+function totalXp(l) { var t = 0; for (var i = 1; i <= l; i++) t += XPL(i); return t; }
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function load() {
+  fetch('/api/leaderboard').then(function(r) { return r.json(); }).then(function(users) {
+    var podium = document.getElementById('podium');
+    podium.innerHTML = '';
+    users.slice(0, 3).forEach(function(u, i) {
+      var d = document.createElement('div');
+      d.className = 'podium-card rank-' + (i + 1);
+      d.innerHTML = '<span class="podium-medal">' + MEDALS[i] + '</span>' +
+        '<div class="podium-name">' + esc(u.username) + '</div>' +
+        '<div class="podium-level">Level ' + u.level + '</div>' +
+        '<div class="podium-xp">' + u.xp.toLocaleString('de-DE') + ' XP</div>';
+      podium.appendChild(d);
+    });
+    var tbody = document.getElementById('table-body');
+    tbody.innerHTML = '';
+    users.slice(3).forEach(function(u, i) {
+      var pct = Math.min(100, Math.round(((u.xp - totalXp(u.level)) / XPL(u.level + 1)) * 100));
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td class="rank">' + (i + 4) + '</td>' +
+        '<td class="username">' + esc(u.username) + '</td>' +
+        '<td class="level"><span>Lv. ' + u.level + '</span></td>' +
+        '<td class="xp">' + u.xp.toLocaleString('de-DE') + '</td>' +
+        '<td><div class="bar-wrap"><div class="bar" style="width:' + pct + '%"></div></div></td>';
+      tbody.appendChild(tr);
+    });
+    document.getElementById('footer').textContent = 'Zuletzt aktualisiert: ' + new Date().toLocaleTimeString('de-DE');
+  });
+}
+load();
+setInterval(load, 30000);
+</script>
+</body>
+</html>

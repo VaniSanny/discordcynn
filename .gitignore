@@ -1,0 +1,11 @@
+node_modules/
+.env
+levels.db
+crash.log
+crash2.log
+crash_log.txt
+last_stream.json
+info_message.json
+test.js
+test_webhook.js
+*.log
