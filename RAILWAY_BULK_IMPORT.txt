@@ -1,11 +1,11 @@
-DISCORD_TOKEN=MTIzMTQ0NjA1NzU2MTM1ODQwNw.GKGzuy.Mz8-ecMPfrV8P2KLLdwx9BogyzrBGquMODfztc
+DISCORD_TOKEN=DEIN_DISCORD_TOKEN_HIER
 GUILD_ID=1385328449740210298
 SUPERUSER_ID=622454645742108692
 
 # ─── Twitch Settings ──────────────────────────────────────────
 TWITCH_URL=https://www.twitch.tv/CynNyaa
-TWITCH_CLIENT_ID=1vvkh2921r50imoqcus3ouao2kut8f
-TWITCH_CLIENT_SECRET=64ilpawzb0kutjyjzffgui78xe3ymz
+TWITCH_CLIENT_ID=DEIN_TWITCH_CLIENT_ID_HIER
+TWITCH_CLIENT_SECRET=DEIN_TWITCH_SECRET_HIER
 TWITCH_CHANNEL_NAME=CynNyaa
 
 # ─── Channel IDs ──────────────────────────────────────────────
